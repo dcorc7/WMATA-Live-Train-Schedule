@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Query
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -14,17 +14,43 @@ app = FastAPI()
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
+# Station codes mapped to display names
+STATIONS = {
+    "A09": "Bethesda",
+    "B01": "Gallery Pl-Chinatown (Red)",
+    "F01": "Gallery Pl-Chinatown (Green/Yellow)",
+    "N01": "McLean",
+    "A01": "Metro Center (Red)",
+    "C01": "Metro Center (Blue/Orange/Silver)",
+    "F05": "Navy Yard-Ballpark",
+    "C05": "Rosslyn",
+    "A06": "Van Ness-UDC",
+    "A04": "Woodley Park-Zoo/Adams Morgan",
+}
+
 @app.get("/", response_class=HTMLResponse)
-async def read_board(request: Request):
+async def read_board(request: Request, station: str | None = Query(default=None)):
     headers = {"api_key": settings.WMATA_API_KEY}
     trains = []
-    station_name = settings.STATION_CODE
+
+    # Use query parameter if provided, otherwise fall back to the config's STATION_CODE
+    selected_station = ""
+    if station in STATIONS:
+        selected_station = station 
+    else:
+        selected_station = settings.STATION_CODE
+  
+    station_name = STATIONS.get(selected_station, selected_station)
+
     error_message = None
+
+    # Build the WMATA URL dynamically for the chosen station
+    wmata_url = f"https://api.wmata.com/StationPrediction.svc/json/GetPrediction/{selected_station}"
 
     try:
         async with httpx.AsyncClient() as client:
             # Initiate WMATA api response
-            response = await client.get(settings.WMATA_URL, headers=headers, timeout=10.0)
+            response = await client.get(wmata_url, headers=headers, timeout=10.0)
 
             # Check if response is healthy
             if response.status_code == 200:
@@ -65,6 +91,8 @@ async def read_board(request: Request):
         context={
             "trains": trains, 
             "station_name": station_name,
+            "stations": STATIONS,
+            "selected_station": selected_station,
             "error": error_message
         }
     )
