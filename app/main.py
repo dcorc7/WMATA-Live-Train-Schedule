@@ -4,6 +4,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import httpx
 from app.config import settings
+import subprocess
+import sys
 
 # Initialize FastAPI app
 app = FastAPI()
@@ -66,6 +68,14 @@ async def read_board(request: Request):
             "error": error_message
         }
     )
+
+
+@app.post("/exit")
+def exit_kiosk():
+    if sys.platform != "win32":
+        subprocess.Popen(["pkill", "surf"])
+        return {"status": "closing"}
+    return {"status": "ignored on windows"}
 
 if __name__ == '__main__':
     import uvicorn
