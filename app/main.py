@@ -16,16 +16,10 @@ templates = Jinja2Templates(directory="app/templates")
 
 # Station codes mapped to display names
 STATIONS = {
-    "A09": "Bethesda",
-    "B01": "Gallery Pl-Chinatown (Red)",
-    "F01": "Gallery Pl-Chinatown (Green/Yellow)",
     "N01": "McLean",
-    "A01": "Metro Center (Red)",
-    "C01": "Metro Center (Blue/Orange/Silver)",
-    "F05": "Navy Yard-Ballpark",
     "C05": "Rosslyn",
     "A06": "Van Ness-UDC",
-    "A04": "Woodley Park-Zoo/Adams Morgan",
+    "A04": "Woodley Park-Zoo",
 }
 
 @app.get("/", response_class=HTMLResponse)
