@@ -58,9 +58,9 @@ async def read_board(request: Request):
 
     # Return data in a specific format for the frontend
     return templates.TemplateResponse(
-        "index.html", 
-        {
-            "request": request, 
+        request=request,
+        name="index.html",
+        context={
             "trains": trains, 
             "station_name": station_name,
             "error": error_message
