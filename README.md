@@ -57,17 +57,16 @@ The board can run on a dedicated Raspberry Pi with a small screen, so it works l
 4. Plug in the Pi's power supply.
 
 ### Raspberry Pi setup
-
-1. **Flash the OS:** In Raspberry Pi Imager, choose Raspberry Pi OS (64-bit) with desktop. In the settings, preset the hostname, username/password, Wi-Fi, SSH and timezone.
+ 
+1. **Flash the OS.** In Raspberry Pi Imager, choose Raspberry Pi OS (64-bit) with desktop. In the settings, preset the hostname, username/password, Wi-Fi, SSH and timezone.
    
-2. **Install the app on the Pi**:
+2. **Install the app** on the Pi:
    
-3. 
    ```bash
    sudo apt update && sudo apt full-upgrade -y
    sudo apt install -y git python3-venv surf
-   git clone <your-repo-url>
-   cd Metro_Train_Schedules
+   git clone <your-repo-url> WMATA-Live-Train-Schedule
+   cd WMATA-Live-Train-Schedule
    python3 -m venv venv
    source venv/bin/activate
    pip install -r requirements.txt
@@ -75,37 +74,49 @@ The board can run on a dedicated Raspberry Pi with a small screen, so it works l
 
    Then create the `.env` file (see [Configure environment variables](#installation)).
 
-4. **Run the server on boot with a systemd service at `/etc/systemd/system/metro.service` (replace `youruser`)**:
-5. 
+3. **Start the server on boot.** Create a systemd service at `/etc/systemd/system/wmata-app.service`. Replace `[user]` with your username and adjust the folder name if yours differs:
+   
    ```ini
    [Unit]
-   Description=WMATA Live Board
-   After=network-online.target
-   Wants=network-online.target
-
+   Description=WMATA Live Train Schedule Server
+   After=network.target
+   
    [Service]
-   User=youruser
-   WorkingDirectory=/home/youruser/Metro_Train_Schedules
-   ExecStart=/home/youruser/Metro_Train_Schedules/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 5000
+   User=[user]
+   WorkingDirectory=/home/[user]/WMATA-Live-Train-Schedule
+   ExecStart=/home/[user]/WMATA-Live-Train-Schedule/venv/bin/python -m app.main
    Restart=always
-
+   RestartSec=3
+   
    [Install]
    WantedBy=multi-user.target
    ```
 
-   ```bash
-   sudo systemctl enable --now metro
-   ```
+   Then enable and start it (you only need to do this once):
 
-6. **Open the board fullscreen on startup with the `surf` browser, for example from your desktop **autostart**:
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now wmata-app
+   ```
    
-   ```bash
-   surf -F http://127.0.0.1:5000
+   `enable` makes it start on every boot, and `--now` starts it immediately. Check it with `systemctl status wmata-app`.
+
+4. **Open the board fullscreen on login.** Create `~/.config/autostart/wmata-kiosk.desktop`:
+
+   ```ini
+   [Desktop Entry]
+   Type=Application
+   Name=WMATA Train Kiosk
+   Exec=bash -c "sleep 2 && surf -F http://localhost:5000"
    ```
 
-   The ✕ button on the board runs `pkill surf` on the Pi, which closes the kiosk browser.
+   Desktop environments run every `.desktop` file in `~/.config/autostart/` automatically when you log in. The short `sleep` gives the server a moment to be ready before `surf` loads the page.
 
-7. **In `raspi-config`, enable desktop autologin and turn screen blanking off, then reboot**.
+5. In `raspi-config`, enable desktop autologin and turn screen blanking off, then reboot. The Pi will boot, start the server, log in, and open the board fullscreen.
+ 
+   The ✕ button on the board runs `pkill surf` on the Pi, which closes the kiosk browser.
+ 
+**How startup works:** two separate pieces start the board. The systemd service starts the server at boot, before anyone logs in. The `.desktop` autostart file starts the browser when the desktop session begins. Both run automatically because of how they were registered, not because of the folder the project lives in.
 
 ## Project Structure
 
